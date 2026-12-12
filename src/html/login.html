@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login Page</title>
+  <link rel="stylesheet" type="text/css" href="../css/login.css">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+</head>
+
+<body>
+  <h1 align="center" style="color: azure;">Decentralized Voting Using Ethereum Blockchain</h1>
+  <div class="container mt-5">
+    <h1>Login</h1>
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="voter-id"><h3>Voter ID</h3></label>
+        <input type="text" class="form-control" id="voter-id" name="voter-id" required>
+      </div>
+      <div class="form-group">
+        <label for="password"><h3>Password</h3></label>
+        <input type="password" class="form-control" id="password" name="password" required>
+      </div>
+      <button type="submit" class="btn btn-primary"><b>Login with MetaMask</b></button>
+    </form>
+  </div>
+
+  <script type="module">
+  import { connectMetaMask, signMessage } from '../js/web3-auth.js';
+
+  function showError(message) {
+    const errorDiv = document.getElementById('errorAlert');
+    errorDiv.textContent = message;
+    errorDiv.style.display = 'block';
+    setTimeout(() => errorDiv.style.display = 'none', 5000);
+  }
+  
+    const loginForm = document.getElementById('loginForm');
+  
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+  
+      try {
+        const voter_id = document.getElementById('voter-id').value;
+        const password = document.getElementById('password').value;
+  
+        // Connect to MetaMask
+        const accounts = await connectMetaMask();
+        const signature = await signMessage(voter_id);
+  
+        // Send login request
+        const response = await axios.post('http://localhost:8081/login', {
+          voter_id,
+          password,
+          signature,
+          eth_address: accounts[0]
+        });
+  
+        // Handle response
+        if (response.data.token) {
+          localStorage.setItem('jwtToken', response.data.token);
+          window.location.href = response.data.role === 'admin' 
+            ? '/admin.html' 
+            : '/index.html';
+        }
+      } catch (error) {
+        console.error('Login error:', error);
+        showError(error.response?.data?.message || error.message);
+      }
+    });
+  </script>
+</body>
+</html>

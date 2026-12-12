@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin portal</title>
+    <link rel="stylesheet" type="text/css" href="../css/admin.css">
+    <style>
+      .results-container {
+        background: #2c3e50;
+        padding: 20px;
+        border-radius: 8px;
+        margin: 20px auto;
+        max-width: 800px;
+      }
+      .leader-board {
+        background: #34495e;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+      }
+      .results-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+      }
+      .results-table th,
+      .results-table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #7f8c8d;
+      }
+      .results-table th {
+        background-color: #2c3e50;
+      }
+      .current-leader {
+        color: #2ecc71;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="head" class="text-center">
+      <h1 align="center" style="color: azure;">Decentralized Voting Using Ethereum Blockchain</h1>
+      <br/> 
+    </div>
+
+    <!-- Voting Results Section -->
+    <div class="results-container">
+      <h2 style="color: #ecf0f1; text-align: center;">Voting Results</h2>
+      <div class="leader-board">
+        <h3 style="color: #ecf0f1;">Current Leader: <span id="currentLeader">Loading...</span></h3>
+        <p style="color: #bdc3c7;">Total Votes: <span id="totalVotes">0</span></p>
+      </div>
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th style="color: #ecf0f1;">Candidate</th>
+            <th style="color: #ecf0f1;">Party</th>
+            <th style="color: #ecf0f1;">Votes</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody">
+          <!-- Results will be populated here -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="container">
+      <legend>Add Candidate</legend>  
+      <table  class="table text-center"> 
+               <tr>
+                 <th>Name </th><td>  <input id="name" type="text" name="name" placeholder ="Candidates name" autocomplete="off"></td>  
+                 <th>Party</th><td><input id="party" type="text" name="party" placeholder ="Candidates party"></td> 
+               </tr>
+       </table> 
+       <input id="addCandidate" type="submit" name="submit" value="Add Candidate">
+       <p id="Aday"></p>
+     </div>
+ 
+     <!-- Define Voting Dates Section -->
+     <div class="container">
+      <legend>Define Voting Dates</legend>  
+      <table  class="table text-center"> 
+               <tr>              
+                 <th>Start date</th><td><input id="startDate" type="date" name=""></td>
+                 <th>End date</th><td>    <input id="endDate" type="date" name="" ></td>
+               </tr>
+       </table> 
+       <input id="addDate" type="submit" name="submit" value="Define Dates">
+       <p id="Aday"></p>
+     </div>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script type="module">
+      // Existing authentication and validation code
+      const token = localStorage.getItem('jwtToken');
+      if (!token) window.location.href = '/';
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
+      // Function to load and display results
+      const loadResults = async () => {
+        try {
+          const response = await axios.get('/get-candidates');
+          const candidates = response.data.candidates;
+          
+          // Update total votes
+          const totalVotes = candidates.reduce((sum, candidate) => sum + candidate.total_votes, 0);
+          document.getElementById('totalVotes').textContent = totalVotes;
+
+          // Find current leader
+          let leader = null;
+          if (candidates.length > 0) {
+            candidates.sort((a, b) => b.total_votes - a.total_votes);
+            leader = candidates[0];
+            document.getElementById('currentLeader').textContent = 
+              `${leader.name} (${leader.party}) - ${leader.total_votes} votes`;
+          }
+
+          // Populate results table
+          const resultsBody = document.getElementById('resultsBody');
+          resultsBody.innerHTML = '';
+          
+          candidates.forEach(candidate => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+              <td style="color: ${candidate === leader ? '#2ecc71' : '#ecf0f1'}">${candidate.name}</td>
+              <td>${candidate.party}</td>
+              <td>${candidate.total_votes}</td>
+            `;
+            resultsBody.appendChild(row);
+          });
+
+        } catch (error) {
+          console.error('Error loading results:', error);
+          alert('Failed to load voting results');
+        }
+      };
+
+      // Refresh results after any changes
+      const refreshResults = () => {
+        loadResults();
+      };
+
+      // Modified Add Candidate handler
+      document.getElementById('addCandidate').addEventListener('click', function () {
+        const name = document.getElementById('name').value;
+        const party = document.getElementById('party').value;
+
+        if (name && party) {
+          axios.post('/add-candidate', { name, party })
+            .then(() => {
+              alert('Candidate added successfully');
+              refreshResults();
+              document.getElementById('name').value = '';
+              document.getElementById('party').value = '';
+            })
+            .catch(error => {
+              console.error('Error adding candidate:', error);
+              alert(`Failed to add candidate: ${error.response?.data?.message || error.message}`);
+            });
+        }
+      });
+
+      // Initial load
+      document.addEventListener('DOMContentLoaded', () => {
+        loadResults();
+        // Existing validation check
+        axios.get('/validate-token').catch(() => {
+          localStorage.removeItem('jwtToken');
+          window.location.href = '/';
+        });
+      });
+
+      // Existing Define Dates handler remains the same
+      
+      if (!token) {
+        window.location.href = '/';
+      }
+    
+      // Add token to all subsequent requests
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    
+      // Verify token validity
+      axios.get('/validate-token')
+        .catch(error => {
+          localStorage.removeItem('jwtToken');
+          window.location.href = '/';
+        });
+
+      // Handle Add Candidate
+      document.getElementById('addCandidate').addEventListener('click', function () {
+        const name = document.getElementById('name').value;
+        const party = document.getElementById('party').value;
+
+        if (name && party) {
+          axios.post('/add-candidate', { name, party })
+            .then(response => {
+              alert('Candidate added successfully');
+              document.getElementById('name').value = '';
+              document.getElementById('party').value = '';
+            })
+            .catch(error => {
+              console.error('Error adding candidate:', error);
+              alert('Failed to add candidate');
+            });
+        } else {
+          alert('Please fill in all fields');
+        }
+      });
+
+      // Handle Define Dates
+      document.getElementById('addDate').addEventListener('click', function () {
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+
+        if (startDate && endDate) {
+          axios.post('/define-dates', { startDate, endDate })
+            .then(response => {
+              alert('Voting dates defined successfully');
+              document.getElementById('startDate').value = '';
+              document.getElementById('endDate').value = '';
+            })
+            .catch(error => {
+              console.error('Error defining dates:', error);
+              alert('Failed to define dates');
+            });
+        } else {
+          alert('Please fill in all fields');
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  body { font-family: "Times New Roman", serif; font-size: 14px; margin: 60px; color: #000; }
+  h1 { font-size: 20px; text-align: center; }
+  h2 { font-size: 16px; }
+  h3 { font-size: 14px; }
+  table { border-collapse: collapse; width: 80%; margin: 10px auto; }
+  table, th, td { border: 1px solid black; padding: 8px 14px; }
+  th { background-color: #f0f0f0; }
+  .center { text-align: center; }
+  .section { margin-top: 40px; }
+  .page-break { border-top: 3px solid #000; margin: 60px 0; }
+  ul { margin-left: 20px; }
+  li { margin-bottom: 5px; }
+  .indent { margin-left: 30px; }
+  .footer-sigs { display: flex; justify-content: space-between; margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<!-- COVER PAGE -->
+<div class="center" style="margin-top:80px;">
+  <h1>SYNOPSIS REPORT</h1>
+  <br/><br/><br/>
+  <h2>TEAM MEMBERS:</h2>
+  <br/>
+  <table>
+    <tr><th>Enrollment No</th><th>Name of Students</th></tr>
+    <tr><td>23512230149</td><td>SHINDE PRUTHVIRAJ NANASAHEB</td></tr>
+    <tr><td>23512230143</td><td>MAHAKE PRIYANKA JANARDHAN</td></tr>
+    <tr><td>23512230184</td><td>KALE TRUPTI SATISH</td></tr>
+    <tr><td>23512230143</td><td>MANE SHRAVAN GOVIND</td></tr>
+  </table>
+  <br/><br/><br/><br/>
+  <h2>Swami Vivekanand Institute of Polytechnic Latur</h2>
+  <h2>DEPARTMENT OF COMPUTER ENGINEERING</h2>
+  <h2>2025-26</h2>
+</div>
+
+<div class="page-break"></div>
+
+<!-- SYNOPSIS 1 -->
+<div class="section">
+  <p>1</p>
+  <h2>Synopsis: Decentralized Voting System Using Ethereum Blockchain</h2>
+
+  <h3>Title</h3>
+  <p>Decentralized Voting System Using Ethereum Blockchain</p>
+
+  <h3>Abstract</h3>
+  <p>
+    The Decentralized Voting System is a secure and transparent solution for conducting elections using Ethereum blockchain technology. Traditional voting systems are centralized, making them vulnerable to tampering, fraud, and manipulation. This system addresses those problems by recording every vote as an immutable transaction on the Ethereum blockchain, ensuring tamper-proof and verifiable voting records.
+  </p>
+  <p>
+    Voters authenticate using a dual-factor mechanism — a voter ID with a bcrypt-hashed password and a MetaMask cryptocurrency wallet signature. This ensures that only registered, verified voters can participate. An admin panel allows election administrators to manage candidates, define voting periods, and monitor live results. Voters interact through an intuitive UI that displays candidates, allows vote casting, and shows real-time vote counts.
+  </p>
+
+  <h3>Features</h3>
+  <p>A Decentralized Voting System includes:</p>
+  <ul>
+    <li><b>User Authentication Module</b>
+      <ul>
+        <li>JWT-based secure voter login with voter ID and password.</li>
+        <li>MetaMask wallet signature verification for blockchain identity.</li>
+        <li>Role-based access control (admin / voter).</li>
+      </ul>
+    </li>
+    <li><b>Blockchain Voting Module</b>
+      <ul>
+        <li>Votes recorded on Ethereum smart contract (Solidity).</li>
+        <li>Each voter can vote only once (enforced on-chain).</li>
+        <li>Tamper-proof and transparent voting records.</li>
+      </ul>
+    </li>
+    <li><b>Admin Dashboard</b>
+      <ul>
+        <li>Add candidates with name and political party.</li>
+        <li>Define and manage voting start and end dates.</li>
+        <li>View live election results and current leader.</li>
+      </ul>
+    </li>
+    <li><b>Voter Interface</b>
+      <ul>
+        <li>View all candidates with party and vote count.</li>
+        <li>Cast vote securely via MetaMask and blockchain.</li>
+        <li>Disabled vote button after voting to prevent double voting.</li>
+      </ul>
+    </li>
+    <li><b>Database API Module</b>
+      <ul>
+        <li>FastAPI (Python) backend for voter authentication against MySQL.</li>
+        <li>Node.js / Express server for serving frontend and API routes.</li>
+        <li>MySQL database stores voters, candidates, votes, and voting dates.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h3>Requirements</h3>
+  <p><b>Software Requirements:</b></p>
+  <ul>
+    <li>VS Code – 2024</li>
+    <li>MySQL Database (port – 3306)</li>
+    <li>Ganache – Local Ethereum Blockchain Simulator</li>
+    <li>MetaMask – Browser Wallet Extension</li>
+    <li>Truffle Framework – Smart Contract Deployment</li>
+    <li>Programming Languages:
+      <ul>
+        <li>Frontend: HTML, CSS, JavaScript</li>
+        <li>Backend: Node.js (Express), Python (FastAPI)</li>
+        <li>Blockchain: Solidity (v0.5.15)</li>
+        <li>Database: MySQL</li>
+      </ul>
+    </li>
+    <li>Libraries: Web3.js, Ethers.js, bcryptjs, jsonwebtoken, axios, mysql2, PyJWT, uvicorn</li>
+  </ul>
+
+  <p><b>Hardware Requirements:</b></p>
+  <ul>
+    <li>Processor – Intel i3 or above</li>
+    <li>Hard Disk – 5 GB</li>
+    <li>Memory – 4 GB RAM</li>
+  </ul>
+
+  <h3>Advantages and Disadvantages</h3>
+  <p><b>Advantages:</b></p>
+  <ul>
+    <li>Votes are stored on the blockchain — impossible to alter after submission.</li>
+    <li>Removes need for intermediaries, ensuring a trustless election process.</li>
+    <li>Dual-factor authentication (password + MetaMask) prevents identity fraud.</li>
+    <li>Admin panel provides full control over candidates and voting periods.</li>
+    <li>Transparent and publicly verifiable voting records.</li>
+  </ul>
+
+  <p><b>Disadvantages:</b></p>
+  <ul>
+    <li>Requires voters to have MetaMask installed and an Ethereum wallet.</li>
+    <li>Dependent on the Ethereum network being operational.</li>
+    <li>Gas fees may apply when deploying to a real Ethereum network.</li>
+    <li>Requires technical knowledge for initial setup and deployment.</li>
+  </ul>
+
+  <h3>Conclusion</h3>
+  <p>
+    At present, traditional voting systems rely on centralized infrastructure that is prone to tampering, fraud, and inefficiency. The Decentralized Voting System Using Ethereum Blockchain provides a modern, secure, and transparent alternative. By leveraging smart contracts, JWT authentication, and MetaMask wallet verification, this system ensures that every vote is legitimate, recorded permanently, and cannot be changed. Feedback from stakeholders suggests that such a system would be highly beneficial for conducting tamper-proof elections at institutional, organizational, or governmental levels.
+  </p>
+</div>
+
+</body>
+</html>

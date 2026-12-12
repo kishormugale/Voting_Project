@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin portal</title>
+    <link rel="stylesheet" type="text/css" href="../css/admin.css">
+    <style>
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: #2c3e50;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            color: #ecf0f1;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid #34495e;
+            padding-bottom: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .form-group label {
+            color: #bdc3c7;
+        }
+
+        input[type="text"], 
+        input[type="date"] {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #7f8c8d;
+            background: #34495e;
+            color: #ecf0f1;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #7f8c8d;
+        }
+
+        .current-leader {
+            color: #2ecc71;
+            font-weight: bold;
+        }
+
+        .voting-period {
+            background: #34495e;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 1rem 0;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-active {
+            background: #2ecc71;
+        }
+
+        .status-inactive {
+            background: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div id="head" class="text-center">
+        <h1 align="center" style="color: azure;">Decentralized Voting Using Ethereum Blockchain</h1>
+        <br/> 
+    </div>
+
+    <div class="dashboard">
+        <!-- Voting Status Card -->
+        <div class="card">
+            <h2>Voting Status</h2>
+            <div class="voting-period">
+                <p id="votingDates">
+                    <span class="status-indicator" id="statusIndicator"></span>
+                    <span id="dateRange">Loading dates...</span>
+                </p>
+                <p id="votingStatus" style="margin-top: 10px;"></p>
+            </div>
+        </div>
+
+        <!-- Results Card -->
+        <div class="card">
+            <h2>Election Results</h2>
+            <div class="leader-board">
+                <h3 style="color: #ecf0f1; margin-bottom: 0.5rem;">
+                    Current Leader: <span id="currentLeader">Loading...</span>
+                </h3>
+                <p style="color: #bdc3c7;">Total Votes: <span id="totalVotes">0</span></p>
+            </div>
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th style="color: #ecf0f1;">Candidate</th>
+                        <th style="color: #ecf0f1;">Party</th>
+                        <th style="color: #ecf0f1;">Votes</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Management Card -->
+        <div class="card">
+            <h2>Election Management</h2>
+            
+            <!-- Add Candidate Form -->
+            <div class="form-group">
+                <label for="name">Candidate Name:</label>
+                <input id="name" type="text" placeholder="Enter name" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="party">Political Party:</label>
+                <input id="party" type="text" placeholder="Enter party">
+            </div>
+            <button id="addCandidate" class="btn">Add Candidate</button>
+
+            <hr style="margin: 1.5rem 0; border-color: #34495e;">
+
+            <!-- Date Selection -->
+            <div class="form-group">
+                <label for="startDate">Start Date:</label>
+                <input id="startDate" type="date">
+            </div>
+            <div class="form-group">
+                <label for="endDate">End Date:</label>
+                <input id="endDate" type="date">
+            </div>
+            <button id="addDate" class="btn">Set Voting Period</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script type="module">
+        // Authentication and Initial Setup
+        const token = localStorage.getItem('jwtToken');
+        if (!token) window.location.href = '/';
+        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+
+        // DOM Elements
+        const elements = {
+            currentLeader: document.getElementById('currentLeader'),
+            totalVotes: document.getElementById('totalVotes'),
+            resultsBody: document.getElementById('resultsBody'),
+            dateRange: document.getElementById('dateRange'),
+            statusIndicator: document.getElementById('statusIndicator'),
+            votingStatus: document.getElementById('votingStatus')
+        };
+
+        // Load Voting Data
+        // const loadData = async () => {
+        //     try {
+        //         const [candidatesRes, datesRes] = await Promise.all([
+        //             axios.get('/get-candidates'),
+        //             axios.get('/get-voting-dates')
+        //         ]);
+
+        //         // Process candidates
+        //         const candidates = candidatesRes.data.candidates;
+        //         const totalVotes = candidates.reduce((sum, c) => sum + c.total_votes, 0);
+        //         elements.totalVotes.textContent = totalVotes;
+
+        //         // Find leader
+        //         const leader = candidates.sort((a, b) => b.total_votes - a.total_votes)[0];
+        //         elements.currentLeader.textContent = `${leader.name} (${leader.party}) - ${leader.total_votes} votes`;
+
+        //         // Populate results
+        //         elements.resultsBody.innerHTML = candidates.map(c => `
+        //             <tr>
+        //                 <td style="color: ${c === leader ? '#2ecc71' : '#ecf0f1'}">${c.name}</td>
+        //                 <td>${c.party}</td>
+        //                 <td>${c.total_votes}</td>
+        //             </tr>
+        //         `).join('');
+
+        //         // Process dates
+        //         if (datesRes.data.dates) {
+        //             const { start_date, end_date } = datesRes.data.dates;
+        //             const now = new Date();
+        //             const start = new Date(start_date);
+        //             const end = new Date(end_date);
+
+        //             elements.dateRange.textContent = `${start.toDateString()} - ${end.toDateString()}`;
+                    
+        //             if (now < start) {
+        //                 elements.statusIndicator.className = 'status-indicator status-inactive';
+        //                 elements.votingStatus.textContent = 'Voting has not started';
+        //             } else if (now > end) {
+        //                 elements.statusIndicator.className = 'status-indicator status-inactive';
+        //                 elements.votingStatus.textContent = 'Voting has ended';
+        //             } else {
+        //                 elements.statusIndicator.className = 'status-indicator status-active';
+        //                 elements.votingStatus.textContent = 'Voting is active';
+        //             }
+        //         }
+        //     } catch (error) {
+        //         console.error('Error loading data:', error);
+        //         alert('Failed to load election data');
+        //     }
+        // };
+
+        // Modify the loadData function
+const loadData = async () => {
+  try {
+    const [candidatesRes, datesRes] = await Promise.all([
+      axios.get('/get-candidates'),
+      axios.get('/get-voting-dates')
+    ]);
+
+    // Process candidates
+    if (!candidatesRes.data?.candidates) {
+      throw new Error('Invalid candidates response');
+    }
+    
+    const candidates = candidatesRes.data.candidates;
+    const totalVotes = candidates.reduce((sum, c) => sum + (c.total_votes || 0), 0);
+    elements.totalVotes.textContent = totalVotes;
+
+    // Find leader (handle empty candidates)
+    const leader = candidates.length > 0 
+      ? [...candidates].sort((a, b) => b.total_votes - a.total_votes)[0]
+      : null;
+
+    elements.currentLeader.textContent = leader 
+      ? `${leader.name} (${leader.party}) - ${leader.total_votes} votes`
+      : 'No candidates yet';
+
+    // Populate results
+    elements.resultsBody.innerHTML = candidates.map(c => `
+      <tr>
+        <td style="color: ${leader && c.id === leader.id ? '#2ecc71' : '#ecf0f1'}">
+          ${c.name}
+        </td>
+        <td>${c.party}</td>
+        <td>${c.total_votes}</td>
+      </tr>
+    `).join('');
+
+    // Process dates (handle empty dates)
+    const dates = datesRes.data?.dates;
+    if (dates) {
+      const now = new Date();
+      const start = new Date(dates.start_date);
+      const end = new Date(dates.end_date);
+
+      elements.dateRange.textContent = `${start.toDateString()} - ${end.toDateString()}`;
+      
+      if (now < start) {
+        elements.statusIndicator.className = 'status-indicator status-inactive';
+        elements.votingStatus.textContent = 'Voting has not started';
+      } else if (now > end) {
+        elements.statusIndicator.className = 'status-indicator status-inactive';
+        elements.votingStatus.textContent = 'Voting has ended';
+      } else {
+        elements.statusIndicator.className = 'status-indicator status-active';
+        elements.votingStatus.textContent = 'Voting is active';
+      }
+    } else {
+      elements.dateRange.textContent = 'No dates set';
+      elements.statusIndicator.className = 'status-indicator status-inactive';
+      elements.votingStatus.textContent = 'Voting period not defined';
+    }
+
+  } catch (error) {
+    console.error('Error loading data:', error);
+    alert(`Failed to load election data: ${error.message}`);
+  }
+};
+
+        // Event Handlers
+        document.getElementById('addCandidate').addEventListener('click', async () => {
+            const name = document.getElementById('name').value;
+            const party = document.getElementById('party').value;
+
+            if (!name || !party) return alert('Please fill all fields');
+
+            try {
+                await axios.post('/add-candidate', { name, party });
+                alert('Candidate added successfully');
+                document.getElementById('name').value = '';
+                document.getElementById('party').value = '';
+                await loadData();
+            } catch (error) {
+                alert(`Error: ${error.response?.data?.message || error.message}`);
+            }
+        });
+
+        document.getElementById('addDate').addEventListener('click', async () => {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            if (!startDate || !endDate) return alert('Please select both dates');
+
+            try {
+                await axios.post('/define-dates', { startDate, endDate });
+                alert('Voting period set successfully');
+                document.getElementById('startDate').value = '';
+                document.getElementById('endDate').value = '';
+                await loadData();
+            } catch (error) {
+                alert(`Error: ${error.response?.data?.message || error.message}`);
+            }
+        });
+
+        // Initial Load
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await axios.get('/validate-token');
+                await loadData();
+            } catch (error) {
+                localStorage.removeItem('jwtToken');
+                window.location.href = '/';
+            }
+        });
+    </script>
+</body>
+</html>
