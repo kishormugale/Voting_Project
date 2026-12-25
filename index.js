@@ -244,14 +244,6 @@ const authorizeUser = (req, res, next) => {
       });
     }
 
-    // Enhanced security checks
-    if (req.ip !== decoded.ip) {
-      return res.status(403).json({
-        message: 'Session IP mismatch',
-        solution: 'Login again from current network'
-      });
-    }
-
     req.user = {
       voter_id: decoded.voter_id,
       role: decoded.role,
@@ -410,12 +402,12 @@ const authorizeUser = (req, res, next) => {
 //   }
 // });
 app.post('/login', authLimiter, async (req, res) => {
-  const { voter_id, password, signature, eth_address } = req.body;
+  const { voter_id, password } = req.body;
 
   try {
     // 1. Database Verification
     const [rows] = await connection.promise().execute(
-      'SELECT password, role, blockchain_address FROM voters WHERE voter_id = ?',
+      'SELECT password, role FROM voters WHERE voter_id = ?',
       [voter_id]
     );
 
@@ -428,21 +420,6 @@ app.post('/login', authLimiter, async (req, res) => {
     // 2. Password Verification
     if (!bcrypt.compareSync(password, user.password)) {
       return res.status(401).json({ message: 'Invalid credentials' });
-    }
-
-    // Blockchain verification (omitting your blockchain verification logic)
-    const recoveredAddress = ethers.verifyMessage(voter_id, signature);
-
-    if (recoveredAddress.toLowerCase() !== eth_address.toLowerCase() || 
-        eth_address.toLowerCase() !== user.blockchain_address.toLowerCase()) {
-      return res.status(401).json({ 
-        message: 'Blockchain verification failed',
-        details: {
-          expected: user.blockchain_address,
-          received: eth_address,
-          recovered: recoveredAddress
-        }
-      });
     }
 
     // 3. Generate Token
@@ -465,40 +442,27 @@ app.post('/login', authLimiter, async (req, res) => {
     res.json({
       message: 'Authentication successful',
       role: user.role,
-      token, // For clients that want to store it
-      blockchainAddress: eth_address
+      token // For clients that want to store it
     });
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ 
       message: 'Authentication failed',
-      error: error.message,
-      stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      error: error.message
     });
   }
 });
 
-// Protected routes with multiple validation
-// Update protected routes
-
-// app.get(['/admin.html', '/index.html'], authorizeUser, (req, res) => {
-//   const filePath = path.join(__dirname, `src/html/${path.basename(req.path)}`);
-  
-//   // Add token to response headers
-//   res.setHeader('Authorization', `Bearer ${req.token}`);
-//   res.sendFile(filePath, {
-//     headers: {
-//       'Cache-Control': 'no-store'
-//     }
-//   });
-// });
-app.get(['/admin.html', '/index.html'], authorizeUser, (req, res) => {
+// Protected routes - Remove authorization from HTML serving
+// HTML files are public, but the JavaScript inside checks for token
+app.get(['/admin.html', '/index.html'], (req, res) => {
   const filePath = path.join(__dirname, `src/html/${path.basename(req.path)}`);
 
-  // Send the HTML file with the correct headers
+  // Send the HTML file without authorization check
+  // Authorization happens in JavaScript on the page
   res.sendFile(filePath, {
     headers: {
-      'Cache-Control': 'no-store'  // Disable caching for the admin page
+      'Cache-Control': 'no-store'  // Disable caching
     }
   });
 });

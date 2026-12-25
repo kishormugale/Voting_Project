@@ -4,210 +4,136 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Voting Page</title>
+    <title>Cast Your Vote - BlockVote</title>
     <link rel="stylesheet" type="text/css" href="../css/index.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   </head>
   <body>
-    <div id="head" class="text-center">
-      <h1 align="center">Decentralized Voting Using Ethereum Blockchain</h1>
-      <h2 align="center">Welcome for Voting</h2> 
-      <h3 align="center"><p>Voting Dates: <span id="dates"></span></p></h3>
-      <br/> 
-    </div>
-    
-    <div id="candidate" class="container"> 
-      <table class="table text-center">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Party</th>
-            <th>Total Vote</th>
-          </tr>
-        </thead>
-        <tbody id="boxCandidate"></tbody>
-      </table>
-      <br/>
-      <div id="vote">
-        <p>Please select one of the candidates and click the vote button.</p>
-        <button id="voteButton" class="btn btn-primary" disabled>Vote</button>
-        <div id="msg"></div>
-        <div id="vote-box"></div>
+    <!-- Header -->
+    <header class="voting-header">
+      <div class="header-content">
+        <div class="logo">
+          <i class="fas fa-vote-yea"></i>
+          <span>BlockVote</span>
+        </div>
+        <div class="user-info">
+          <i class="fas fa-user-circle"></i>
+          <span id="userName">Voter</span>
+          <button class="logout-btn" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i> Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <div class="hero-banner">
+      <h1><i class="fas fa-ballot-check"></i> Cast Your Vote</h1>
+      <div class="voting-status">
+        <div class="status-card">
+          <i class="fas fa-calendar-alt"></i>
+          <div>
+            <span class="label">Voting Period</span>
+            <span id="dates" class="value">Loading...</span>
+          </div>
+        </div>
+        <div class="status-card">
+          <i class="fas fa-shield-alt"></i>
+          <div>
+            <span class="label">Your Address</span>
+            <span id="accountAddress" class="value">Connecting...</span>
+          </div>
+        </div>
       </div>
     </div>
-  
-    <div id="account">
-      <p id="accountAddress" class="text-center"></p>
+    
+    <!-- Candidates Section -->
+    <div class="container">
+      <div class="candidates-section">
+        <h2><i class="fas fa-users"></i> Select Your Candidate</h2>
+        <p class="subtitle">Choose wisely - your vote is recorded on the blockchain</p>
+        
+        <div id="candidateCards" class="candidate-grid">
+          <!-- Candidates will be loaded here -->
+        </div>
+
+        <div class="vote-actions">
+          <button id="voteButton" class="vote-btn" disabled>
+            <i class="fas fa-check-circle"></i>
+            Confirm Vote
+          </button>
+          <p class="vote-info">
+            <i class="fas fa-info-circle"></i>
+            MetaMask will prompt you to sign the transaction
+          </p>
+        </div>
+
+        <div id="msg" class="message-container"></div>
+      </div>
+
+      <!-- Results Section -->
+      <div class="results-section">
+        <h2><i class="fas fa-chart-bar"></i> Live Results</h2>
+        <div id="resultsChart" class="results-container">
+          <!-- Results will be displayed here -->
+        </div>
+      </div>
     </div>
 
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.0/umd/popper.min.js"></script>
+    <!-- Success Modal -->
+    <div id="successModal" class="modal">
+      <div class="modal-content success">
+        <i class="fas fa-check-circle"></i>
+        <h3>Vote Recorded!</h3>
+        <p>Your vote has been successfully recorded on the blockchain.</p>
+        <button onclick="closeModal()" class="modal-btn">Close</button>
+      </div>
+    </div>
+
+    <!-- Chatbot -->
+    <div class="chatbot-container" id="chatbot">
+      <div class="chatbot-toggle" id="chatbotToggle">
+        <i class="fas fa-comments"></i>
+        <span class="chat-badge">Help</span>
+      </div>
+      
+      <div class="chatbot-window" id="chatbotWindow">
+        <div class="chatbot-header">
+          <div class="chatbot-avatar">
+            <i class="fas fa-robot"></i>
+          </div>
+          <div>
+            <h4>BlockVote Assistant</h4>
+            <p class="status">Online</p>
+          </div>
+          <button class="close-chat" id="closeChat">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        
+        <div class="chatbot-messages" id="chatMessages">
+          <div class="message bot-message">
+            <div class="message-avatar"><i class="fas fa-robot"></i></div>
+            <div class="message-content">
+              <p>Hi! Need help voting? Ask me anything!</p>
+              <div class="quick-questions">
+                <button class="quick-btn" data-question="how">How to vote?</button>
+                <button class="quick-btn" data-question="secure">Is it secure?</button>
+                <button class="quick-btn" data-question="metamask">About MetaMask</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="chatbot-input">
+          <input type="text" id="chatInput" placeholder="Type your question...">
+          <button id="chatSend"><i class="fas fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-    <script type="module">
-      // Enhanced logging configuration
-      const enableDebug = true;
-      const log = (...args) => enableDebug && console.log('[DEBUG]', ...args);
-
-      // Radio button click handler
-      const handleRadioClick = (event) => {
-        const candidateId = event.target.value;
-        console.log('Radio button physically clicked:', candidateId);
-        selectCandidate(candidateId);
-      };
-
-      // Authentication check
-      const token = localStorage.getItem('jwtToken');
-      if (!token) {
-        log('No JWT token found, redirecting to login');
-        window.location.href = '/';
-      }
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-
-      // Verify token validity
-      axios.get('/validate-token')
-        .catch(error => {
-          log('Token validation failed:', error);
-          localStorage.removeItem('jwtToken');
-          window.location.href = '/';
-        });
-
-      // Voting state management
-      let selectedCandidateId = null;
-
-      // Candidate selection handler
-      const selectCandidate = (candidateId) => {
-        log('Candidate selected:', candidateId);
-        selectedCandidateId = candidateId;
-        document.getElementById('voteButton').disabled = false;
-      };
-
-      // Enhanced voting function with improved error handling
-      const castVote = () => {
-        const voteButton = document.getElementById('voteButton');
-        voteButton.disabled = true;
-        voteButton.classList.add('processing');
-        
-        log('Attempting to vote for candidate:', selectedCandidateId);
-        
-        axios.post('/vote', { candidateId: selectedCandidateId }, {
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Debug-Info': `FrontendTS=${Date.now()}`
-          }
-        })
-        .then(response => {
-          if (!response.data.success) {
-            throw new Error('Server reported failure');
-          }
-          showVoteSuccess(response.data.candidate);
-        })
-        .catch(error => {
-          handleVoteError(error);
-        })
-        .finally(() => {
-          log('Resetting UI state');
-          voteButton.classList.remove('processing');
-          voteButton.disabled = false;
-          selectedCandidateId = null;
-        });
-      };
-
-      const showVoteSuccess = (candidate) => {
-        alert(`Successfully voted for ${candidate.name}!`);
-        document.querySelectorAll('input[type="radio"]').forEach(radio => {
-          radio.checked = false;
-        });
-        loadCandidates();
-      };
-
-      const handleVoteError = (error) => {
-        let message = 'Voting failed: ';
-        
-        if (error.response) {
-          message += error.response.data.message || 'Unknown server error';
-          if (error.response.data.sqlError) {
-            console.error('Database Error:', error.response.data.sqlError);
-          }
-        } else {
-          message += error.message || 'Network error';
-        }
-        
-        alert(message);
-      };
-
-      // Enhanced candidate loader
-      const loadCandidates = () => {
-        log('Loading candidates...');
-        axios.get('/get-candidates')
-          .then(response => {
-            log('Received candidates:', response.data);
-            const boxCandidate = document.getElementById('boxCandidate');
-            boxCandidate.innerHTML = '';
-            
-            response.data.candidates.forEach(candidate => {
-              const row = document.createElement('tr');
-              row.innerHTML = `
-                <td>
-                  <input type="radio" 
-                         name="candidate" 
-                         value="${candidate.id}"
-                         data-candidate-id="${candidate.id}">
-                  ${candidate.name}
-                </td>
-                <td>${candidate.party}</td>
-                <td>${candidate.total_votes}</td>
-              `;
-              
-              const radio = row.querySelector('input[type="radio"]');
-              radio.addEventListener('click', handleRadioClick);
-              radio.addEventListener('change', () => {
-                log('Radio changed:', candidate.id);
-                selectCandidate(candidate.id);
-              });
-              
-              boxCandidate.appendChild(row);
-            });
-          })
-          .catch(error => {
-            log('Candidate load error:', error);
-            alert('Failed to load candidates. Check console for details.');
-          });
-      };
-
-      // Initialization with enhanced logging
-      document.addEventListener('DOMContentLoaded', () => {
-        log('Initializing page...');
-        
-        // Vote button setup
-        const voteButton = document.getElementById('voteButton');
-        voteButton.addEventListener('click', (e) => {
-          e.preventDefault();
-          if (selectedCandidateId) castVote();
-        });
-        log('Vote button event listener attached');
-
-        // Load initial data
-        loadCandidates();
-        
-        // Load account info
-        axios.get('/get-account')
-          .then(response => {
-            log('Account info received:', response.data);
-            document.getElementById('accountAddress').textContent = 
-              `Logged in as: ${response.data.address}`;
-          })
-          .catch(error => {
-            log('Account info error:', error);
-          });
-
-        log('Initialization complete');
-      });
-    </script>
-    <style>
-      .processing {
-        background-color: #ffc107 !important;
-        cursor: not-allowed;
-      }
-    </style>
-   
+    <script src="../js/chatbot.js"></script>
+    <script src="../js/voting.js"></script>
   </body>
 </html>

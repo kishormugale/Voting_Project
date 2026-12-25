@@ -95,6 +95,7 @@
 import os
 import dotenv
 import mysql.connector
+import bcrypt
 from fastapi import FastAPI, HTTPException, status, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer
@@ -148,8 +149,9 @@ async def authenticate(voter_id: str, password: str):
         user = cursor.fetchone()
         
         if user:
-            stored_password = user[0]  # Fetch the stored password from the database
-            if password == stored_password:  # Compare with the input password
+            stored_password = user[0]  # Fetch the stored password hash from the database
+            # Use bcrypt to compare the plain password with the hashed password
+            if bcrypt.checkpw(password.encode('utf-8'), stored_password.encode('utf-8')):
                 return user[1]  # Return the role if the password matches
             else:
                 raise HTTPException(
