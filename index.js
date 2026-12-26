@@ -736,6 +736,152 @@ app.post('/define-dates', authorizeUser, (req, res) => {
   );
 });
 
+// End voting instantly
+app.post('/end-voting', authorizeUser, (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const now = new Date();
+  connection.execute(
+    'UPDATE voting_dates SET end_date = ? ORDER BY id DESC LIMIT 1',
+    [now],
+    (err, results) => {
+      if (err) {
+        return res.status(500).json({ message: 'Error ending voting', error: err.message });
+      }
+      res.json({ 
+        success: true, 
+        message: 'Voting ended successfully',
+        endedAt: now
+      });
+    }
+  );
+});
+
+// Remove/Delete candidate
+app.delete('/remove-candidate/:id', authorizeUser, (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const candidateId = req.params.id;
+
+  connection.beginTransaction(err => {
+    if (err) return res.status(500).json({ message: 'Transaction error' });
+
+    // First, delete any votes for this candidate
+    connection.query(
+      'DELETE FROM votes WHERE candidate_id = ?',
+      [candidateId],
+      (err) => {
+        if (err) {
+          return connection.rollback(() => {
+            res.status(500).json({ message: 'Error removing candidate votes' });
+          });
+        }
+
+        // Then delete the candidate
+        connection.query(
+          'DELETE FROM candidates WHERE id = ?',
+          [candidateId],
+          (err, result) => {
+            if (err) {
+              return connection.rollback(() => {
+                res.status(500).json({ message: 'Error removing candidate' });
+              });
+            }
+
+            if (result.affectedRows === 0) {
+              return connection.rollback(() => {
+                res.status(404).json({ message: 'Candidate not found' });
+              });
+            }
+
+            connection.commit(err => {
+              if (err) {
+                return connection.rollback(() => {
+                  res.status(500).json({ message: 'Commit failed' });
+                });
+              }
+
+              res.json({ 
+                success: true, 
+                message: 'Candidate removed successfully' 
+              });
+            });
+          }
+        );
+      }
+    );
+  });
+});
+
+// Get voting statistics
+app.get('/get-statistics', authorizeUser, (req, res) => {
+  if (req.user.role !== 'admin') {
+    return res.status(403).json({ message: 'Admin access required' });
+  }
+
+  const queries = {
+    totalVoters: 'SELECT COUNT(*) as count FROM voters WHERE role = "user"',
+    votedCount: 'SELECT COUNT(DISTINCT voter_id) as count FROM votes',
+    totalCandidates: 'SELECT COUNT(*) as count FROM candidates',
+    totalVotes: 'SELECT SUM(total_votes) as total FROM candidates'
+  };
+
+  Promise.all([
+    new Promise((resolve, reject) => {
+      connection.query(queries.totalVoters, (err, results) => {
+        err ? reject(err) : resolve(results[0].count);
+      });
+    }),
+    new Promise((resolve, reject) => {
+      connection.query(queries.votedCount, (err, results) => {
+        err ? reject(err) : resolve(results[0].count);
+      });
+    }),
+    new Promise((resolve, reject) => {
+      connection.query(queries.totalCandidates, (err, results) => {
+        err ? reject(err) : resolve(results[0].count);
+      });
+    }),
+    new Promise((resolve, reject) => {
+      connection.query(queries.totalVotes, (err, results) => {
+        err ? reject(err) : resolve(results[0].total || 0);
+      });
+    })
+  ])
+  .then(([totalVoters, votedCount, totalCandidates, totalVotes]) => {
+    res.json({
+      totalVoters,
+      votedCount,
+      pendingVoters: totalVoters - votedCount,
+      turnoutPercentage: totalVoters > 0 ? ((votedCount / totalVoters) * 100).toFixed(2) : 0,
+      totalCandidates,
+      totalVotes
+    });
+  })
+  .catch(err => {
+    console.error('Statistics error:', err);
+    res.status(500).json({ message: 'Error fetching statistics' });
+  });
+});
+
+// Check if user has voted
+app.get('/check-voted', authorizeUser, (req, res) => {
+  connection.query(
+    'SELECT id FROM votes WHERE voter_id = ?',
+    [req.user.voter_id],
+    (err, results) => {
+      if (err) {
+        return res.status(500).json({ message: 'Error checking vote status' });
+      }
+      res.json({ hasVoted: results.length > 0 });
+    }
+  );
+});
+
 
 
 // Token validation endpoint

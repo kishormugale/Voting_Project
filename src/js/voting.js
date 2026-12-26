@@ -21,6 +21,8 @@ axios.get('/validate-token')
 // Voting state
 let selectedCandidateId = null;
 let candidates = [];
+let hasVoted = false;
+let votingActive = true;
 
 // Logout function
 function logout() {
@@ -39,8 +41,29 @@ function showSuccessModal() {
   setTimeout(closeModal, 3000);
 }
 
+// Show message
+function showMessage(text, type = 'info') {
+  const msgContainer = document.getElementById('msg');
+  msgContainer.className = `message-container ${type}`;
+  msgContainer.innerHTML = `
+    <i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+    ${text}
+  `;
+  msgContainer.style.display = 'block';
+}
+
 // Select candidate
 function selectCandidate(candidateId) {
+  if (hasVoted) {
+    showMessage('You have already voted!', 'error');
+    return;
+  }
+
+  if (!votingActive) {
+    showMessage('Voting period has ended!', 'error');
+    return;
+  }
+
   log('Candidate selected:', candidateId);
   selectedCandidateId = candidateId;
   
@@ -55,6 +78,16 @@ function selectCandidate(candidateId) {
 
 // Cast vote
 function castVote() {
+  if (hasVoted) {
+    showMessage('You have already voted!', 'error');
+    return;
+  }
+
+  if (!votingActive) {
+    showMessage('Voting period has ended!', 'error');
+    return;
+  }
+
   const voteButton = document.getElementById('voteButton');
   voteButton.disabled = true;
   voteButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
@@ -69,26 +102,92 @@ function castVote() {
   .then(response => {
     if (response.data.success) {
       showSuccessModal();
+      hasVoted = true;
       selectedCandidateId = null;
+      
+      // Disable all candidate cards
       document.querySelectorAll('.candidate-card').forEach(card => {
         card.classList.remove('selected');
+        card.style.pointerEvents = 'none';
+        card.style.opacity = '0.6';
       });
+      
+      voteButton.style.display = 'none';
+      showMessage('✅ Your vote has been recorded on the blockchain!', 'success');
+      
       loadCandidates();
     }
   })
   .catch(error => {
     let message = 'Voting failed: ';
     if (error.response) {
-      message += error.response.data.message || 'Unknown error';
+      if (error.response.status === 409) {
+        message = 'You have already voted!';
+        hasVoted = true;
+        checkVotedStatus(); // Refresh UI
+      } else {
+        message += error.response.data.message || 'Unknown error';
+      }
     } else {
       message += error.message;
     }
-    alert(message);
+    showMessage(message, 'error');
   })
   .finally(() => {
     voteButton.disabled = false;
     voteButton.innerHTML = '<i class="fas fa-check-circle"></i> Confirm Vote';
   });
+}
+
+// Check if user has already voted
+function checkVotedStatus() {
+  axios.get('/check-voted')
+    .then(response => {
+      hasVoted = response.data.hasVoted;
+      
+      if (hasVoted) {
+        document.getElementById('voteButton').style.display = 'none';
+        document.querySelectorAll('.candidate-card').forEach(card => {
+          card.style.pointerEvents = 'none';
+          card.style.opacity = '0.6';
+        });
+        showMessage('✅ You have already cast your vote. Thank you for participating!', 'success');
+      }
+    })
+    .catch(error => {
+      log('Error checking vote status:', error);
+    });
+}
+
+// Check voting status (active/ended)
+function checkVotingStatus() {
+  axios.get('/get-voting-dates')
+    .then(response => {
+      if (response.data.dates) {
+        const now = new Date();
+        const start = new Date(response.data.dates.start_date);
+        const end = new Date(response.data.dates.end_date);
+        
+        votingActive = now >= start && now <= end;
+        
+        if (!votingActive) {
+          if (now < start) {
+            showMessage('⏳ Voting has not started yet. Please check back later.', 'warning');
+          } else {
+            showMessage('🔒 Voting period has ended. Results are final.', 'warning');
+          }
+          
+          document.getElementById('voteButton').style.display = 'none';
+          document.querySelectorAll('.candidate-card').forEach(card => {
+            card.style.pointerEvents = 'none';
+            card.style.opacity = '0.6';
+          });
+        }
+      }
+    })
+    .catch(error => {
+      log('Error checking voting status:', error);
+    });
 }
 
 // Load candidates
@@ -102,7 +201,7 @@ function loadCandidates() {
     })
     .catch(error => {
       log('Failed to load candidates:', error);
-      alert('Failed to load candidates');
+      showMessage('Failed to load candidates', 'error');
     });
 }
 
@@ -121,6 +220,12 @@ function displayCandidates(candidates) {
     card.className = 'candidate-card';
     card.dataset.candidateId = candidate.id;
     card.onclick = () => selectCandidate(candidate.id);
+    
+    // Apply disabled state if already voted or voting inactive
+    if (hasVoted || !votingActive) {
+      card.style.pointerEvents = 'none';
+      card.style.opacity = '0.6';
+    }
     
     card.innerHTML = `
       <div class="candidate-icon">
@@ -153,14 +258,24 @@ function displayResults(candidates) {
   
   const totalVotes = candidates.reduce((sum, c) => sum + c.total_votes, 0);
   
-  candidates.forEach(candidate => {
+  // Sort by votes descending
+  const sortedCandidates = [...candidates].sort((a, b) => b.total_votes - a.total_votes);
+  
+  sortedCandidates.forEach((candidate, index) => {
     const percentage = totalVotes > 0 ? (candidate.total_votes / totalVotes * 100).toFixed(1) : 0;
     
     const resultBar = document.createElement('div');
     resultBar.className = 'result-bar';
+    if (index === 0 && candidate.total_votes > 0) {
+      resultBar.classList.add('leading');
+    }
+    
     resultBar.innerHTML = `
       <div class="result-info">
-        <span class="candidate-name">${candidate.name}</span>
+        <span class="candidate-name">
+          ${index === 0 && candidate.total_votes > 0 ? '👑 ' : ''}
+          ${candidate.name}
+        </span>
         <span class="vote-stats">${candidate.total_votes} votes (${percentage}%)</span>
       </div>
       <div class="progress-bar">
@@ -215,6 +330,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('voteButton').addEventListener('click', castVote);
   
   // Load data
+  checkVotedStatus();
+  checkVotingStatus();
   loadCandidates();
   loadAccountInfo();
   loadVotingDates();
@@ -222,6 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Auto-refresh every 10 seconds
   setInterval(() => {
     loadCandidates();
+    checkVotingStatus();
   }, 10000);
   
   log('Initialization complete');

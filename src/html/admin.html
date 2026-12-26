@@ -4,76 +4,210 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Admin portal</title>
+    <title>Admin Portal - Blockchain Voting</title>
     <link rel="stylesheet" type="text/css" href="../css/admin.css">
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #head {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        #head h1 {
+            color: white;
+            font-size: 2rem;
+            font-weight: 600;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 10px 20px;
+            border: 2px solid white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: white;
+            color: #667eea;
+        }
+
         .dashboard {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-            padding: 20px;
-            max-width: 1200px;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            max-width: 1400px;
             margin: 0 auto;
         }
 
         .card {
-            background: #2c3e50;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
         }
 
         .card h2 {
-            color: #ecf0f1;
-            margin-bottom: 1rem;
-            border-bottom: 2px solid #34495e;
-            padding-bottom: 0.5rem;
+            color: #667eea;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .stat-box p {
+            font-size: 0.9rem;
+            opacity: 0.9;
         }
 
         .form-group {
-            margin-bottom: 1rem;
-            display: grid;
-            grid-template-columns: 120px 1fr;
-            align-items: center;
-            gap: 1rem;
+            margin-bottom: 15px;
         }
 
         .form-group label {
-            color: #bdc3c7;
+            display: block;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 5px;
         }
 
         input[type="text"], 
         input[type="date"] {
-            padding: 8px;
-            border-radius: 4px;
-            border: 1px solid #7f8c8d;
-            background: #34495e;
-            color: #ecf0f1;
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, 
+        input[type="date"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
         }
 
         .results-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 1rem;
+            margin-top: 15px;
         }
 
-        .results-table th,
-        .results-table td {
+        .results-table th {
+            background: #667eea;
+            color: white;
             padding: 12px;
             text-align: left;
-            border-bottom: 1px solid #7f8c8d;
+            font-weight: 600;
+        }
+
+        .results-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .results-table tr:hover {
+            background: #f5f5f5;
         }
 
         .current-leader {
-            color: #2ecc71;
+            color: #4caf50;
             font-weight: bold;
+            font-size: 1.1rem;
         }
 
         .voting-period {
-            background: #34495e;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
             padding: 15px;
-            border-radius: 6px;
-            margin: 1rem 0;
+            border-radius: 10px;
+            margin: 15px 0;
         }
 
         .status-indicator {
@@ -82,84 +216,233 @@
             height: 12px;
             border-radius: 50%;
             margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
         }
 
         .status-active {
-            background: #2ecc71;
+            background: #4caf50;
         }
 
         .status-inactive {
-            background: #e74c3c;
+            background: #f44336;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .action-buttons button {
+            flex: 1;
+        }
+
+        .candidate-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .candidate-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .candidate-info {
+            flex: 1;
+        }
+
+        .candidate-info h4 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .candidate-info p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .remove-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .remove-btn:hover {
+            background: #d32f2f;
+        }
+
+        .alert {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
         }
     </style>
 </head>
 <body>
-    <div id="head" class="text-center">
-        <h1 align="center" style="color: azure;">Decentralized Voting Using Ethereum Blockchain</h1>
-        <br/> 
+    <div id="head">
+        <div class="header-controls">
+            <h1>🗳️ Admin Dashboard - Blockchain Voting System</h1>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
     </div>
 
+    <div id="alertContainer"></div>
+
     <div class="dashboard">
+        <!-- Statistics Card -->
+        <div class="card">
+            <h2>📊 Voting Statistics</h2>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <h3 id="totalVoters">0</h3>
+                    <p>Total Voters</p>
+                </div>
+                <div class="stat-box">
+                    <h3 id="votedCount">0</h3>
+                    <p>Votes Cast</p>
+                </div>
+                <div class="stat-box">
+                    <h3 id="pendingVoters">0</h3>
+                    <p>Pending Voters</p>
+                </div>
+                <div class="stat-box">
+                    <h3 id="turnoutPercentage">0%</h3>
+                    <p>Turnout</p>
+                </div>
+            </div>
+        </div>
+
         <!-- Voting Status Card -->
         <div class="card">
-            <h2>Voting Status</h2>
+            <h2>⏰ Voting Status</h2>
             <div class="voting-period">
                 <p id="votingDates">
                     <span class="status-indicator" id="statusIndicator"></span>
                     <span id="dateRange">Loading dates...</span>
                 </p>
-                <p id="votingStatus" style="margin-top: 10px;"></p>
+                <p id="votingStatus" style="margin-top: 10px; font-weight: 600;"></p>
+            </div>
+            <div class="action-buttons">
+                <button class="btn btn-danger" onclick="endVotingNow()">🛑 End Voting Now</button>
             </div>
         </div>
 
         <!-- Results Card -->
-        <div class="card">
-            <h2>Election Results</h2>
+        <div class="card" style="grid-column: span 1;">
+            <h2>🏆 Election Results</h2>
             <div class="leader-board">
-                <h3 style="color: #ecf0f1; margin-bottom: 0.5rem;">
-                    Current Leader: <span id="currentLeader">Loading...</span>
+                <h3 style="margin-bottom: 10px;">
+                    Current Leader: <span id="currentLeader" class="current-leader">Loading...</span>
                 </h3>
-                <p style="color: #bdc3c7;">Total Votes: <span id="totalVotes">0</span></p>
+                <p style="color: #666;">Total Votes Cast: <span id="totalVotes" style="font-weight: 600;">0</span></p>
             </div>
             <table class="results-table">
                 <thead>
                     <tr>
-                        <th style="color: #ecf0f1;">Candidate</th>
-                        <th style="color: #ecf0f1;">Party</th>
-                        <th style="color: #ecf0f1;">Votes</th>
+                        <th>Rank</th>
+                        <th>Candidate</th>
+                        <th>Party</th>
+                        <th>Votes</th>
+                        <th>%</th>
                     </tr>
                 </thead>
-                <tbody id="resultsBody"></tbody>
+                <tbody id="resultsBody">
+                    <tr><td colspan="5" class="loading">Loading results...</td></tr>
+                </tbody>
             </table>
         </div>
 
-        <!-- Management Card -->
+        <!-- Manage Candidates Card -->
         <div class="card">
-            <h2>Election Management</h2>
-            
-            <!-- Add Candidate Form -->
+            <h2>👥 Manage Candidates</h2>
+            <div class="candidate-list" id="candidateList">
+                <p class="loading">Loading candidates...</p>
+            </div>
+        </div>
+
+        <!-- Add Candidate Card -->
+        <div class="card">
+            <h2>➕ Add New Candidate</h2>
             <div class="form-group">
                 <label for="name">Candidate Name:</label>
-                <input id="name" type="text" placeholder="Enter name" autocomplete="off">
+                <input id="name" type="text" placeholder="Enter full name" autocomplete="off">
             </div>
             <div class="form-group">
                 <label for="party">Political Party:</label>
-                <input id="party" type="text" placeholder="Enter party">
+                <input id="party" type="text" placeholder="Enter party name">
             </div>
             <button id="addCandidate" class="btn">Add Candidate</button>
+        </div>
 
-            <hr style="margin: 1.5rem 0; border-color: #34495e;">
-
-            <!-- Date Selection -->
+        <!-- Set Voting Period Card -->
+        <div class="card">
+            <h2>📅 Set Voting Period</h2>
             <div class="form-group">
-                <label for="startDate">Start Date:</label>
-                <input id="startDate" type="date">
+                <label for="startDate">Start Date & Time:</label>
+                <input id="startDate" type="datetime-local">
             </div>
             <div class="form-group">
-                <label for="endDate">End Date:</label>
-                <input id="endDate" type="date">
+                <label for="endDate">End Date & Time:</label>
+                <input id="endDate" type="datetime-local">
             </div>
-            <button id="addDate" class="btn">Set Voting Period</button>
+            <button id="addDate" class="btn btn-success">Set Voting Period</button>
         </div>
     </div>
 
@@ -167,154 +450,208 @@
     <script type="module">
         // Authentication and Initial Setup
         const token = localStorage.getItem('jwtToken');
-        if (!token) window.location.href = '/';
+        if (!token) {
+            window.location.href = '/';
+        }
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
-        // DOM Elements
-        const elements = {
-            currentLeader: document.getElementById('currentLeader'),
-            totalVotes: document.getElementById('totalVotes'),
-            resultsBody: document.getElementById('resultsBody'),
-            dateRange: document.getElementById('dateRange'),
-            statusIndicator: document.getElementById('statusIndicator'),
-            votingStatus: document.getElementById('votingStatus')
+        // Utility Functions
+        function showAlert(message, type = 'success') {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            const container = document.getElementById('alertContainer');
+            container.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+
+        window.logout = function() {
+            localStorage.removeItem('jwtToken');
+            window.location.href = '/';
         };
 
-        // Load Voting Data
-        // const loadData = async () => {
-        //     try {
-        //         const [candidatesRes, datesRes] = await Promise.all([
-        //             axios.get('/get-candidates'),
-        //             axios.get('/get-voting-dates')
-        //         ]);
+        // Load Statistics
+        async function loadStatistics() {
+            try {
+                const response = await axios.get('/get-statistics');
+                const stats = response.data;
+                
+                document.getElementById('totalVoters').textContent = stats.totalVoters;
+                document.getElementById('votedCount').textContent = stats.votedCount;
+                document.getElementById('pendingVoters').textContent = stats.pendingVoters;
+                document.getElementById('turnoutPercentage').textContent = stats.turnoutPercentage + '%';
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+            }
+        }
 
-        //         // Process candidates
-        //         const candidates = candidatesRes.data.candidates;
-        //         const totalVotes = candidates.reduce((sum, c) => sum + c.total_votes, 0);
-        //         elements.totalVotes.textContent = totalVotes;
+        // Load Candidates for Management
+        async function loadCandidatesList() {
+            try {
+                const response = await axios.get('/get-candidates');
+                const candidates = response.data.candidates;
+                
+                const listContainer = document.getElementById('candidateList');
+                
+                if (candidates.length === 0) {
+                    listContainer.innerHTML = '<p style="text-align: center; color: #999;">No candidates added yet</p>';
+                    return;
+                }
+                
+                listContainer.innerHTML = candidates.map(c => `
+                    <div class="candidate-item">
+                        <div class="candidate-info">
+                            <h4>${c.name}</h4>
+                            <p>${c.party} • ${c.total_votes} votes</p>
+                        </div>
+                        <button class="remove-btn" onclick="removeCandidate(${c.id}, '${c.name}')">
+                            Remove
+                        </button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading candidates list:', error);
+            }
+        }
 
-        //         // Find leader
-        //         const leader = candidates.sort((a, b) => b.total_votes - a.total_votes)[0];
-        //         elements.currentLeader.textContent = `${leader.name} (${leader.party}) - ${leader.total_votes} votes`;
+        // Remove Candidate
+        window.removeCandidate = async function(id, name) {
+            if (!confirm(`Are you sure you want to remove ${name}? This will also delete all votes for this candidate.`)) {
+                return;
+            }
 
-        //         // Populate results
-        //         elements.resultsBody.innerHTML = candidates.map(c => `
-        //             <tr>
-        //                 <td style="color: ${c === leader ? '#2ecc71' : '#ecf0f1'}">${c.name}</td>
-        //                 <td>${c.party}</td>
-        //                 <td>${c.total_votes}</td>
-        //             </tr>
-        //         `).join('');
+            try {
+                await axios.delete(`/remove-candidate/${id}`);
+                showAlert(`${name} has been removed successfully`, 'success');
+                await loadData();
+            } catch (error) {
+                showAlert(`Error: ${error.response?.data?.message || error.message}`, 'danger');
+            }
+        };
 
-        //         // Process dates
-        //         if (datesRes.data.dates) {
-        //             const { start_date, end_date } = datesRes.data.dates;
-        //             const now = new Date();
-        //             const start = new Date(start_date);
-        //             const end = new Date(end_date);
+        // End Voting Now
+        window.endVotingNow = async function() {
+            if (!confirm('Are you sure you want to end voting immediately? This action cannot be undone.')) {
+                return;
+            }
 
-        //             elements.dateRange.textContent = `${start.toDateString()} - ${end.toDateString()}`;
+            try {
+                await axios.post('/end-voting');
+                showAlert('Voting has been ended successfully', 'success');
+                await loadData();
+            } catch (error) {
+                showAlert(`Error: ${error.response?.data?.message || error.message}`, 'danger');
+            }
+        };
+
+        // Load All Data
+        async function loadData() {
+            try {
+                const [candidatesRes, datesRes] = await Promise.all([
+                    axios.get('/get-candidates'),
+                    axios.get('/get-voting-dates')
+                ]);
+
+                // Process candidates
+                const candidates = candidatesRes.data.candidates || [];
+                const totalVotes = candidates.reduce((sum, c) => sum + (c.total_votes || 0), 0);
+                document.getElementById('totalVotes').textContent = totalVotes;
+
+                // Find leader
+                const sortedCandidates = [...candidates].sort((a, b) => b.total_votes - a.total_votes);
+                const leader = sortedCandidates[0];
+
+                document.getElementById('currentLeader').textContent = leader 
+                    ? `${leader.name} (${leader.party}) - ${leader.total_votes} votes`
+                    : 'No candidates yet';
+
+                // Populate results table
+                const resultsBody = document.getElementById('resultsBody');
+                if (candidates.length === 0) {
+                    resultsBody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #999;">No candidates available</td></tr>';
+                } else {
+                    resultsBody.innerHTML = sortedCandidates.map((c, index) => {
+                        const percentage = totalVotes > 0 ? ((c.total_votes / totalVotes) * 100).toFixed(1) : 0;
+                        const isLeader = index === 0 && c.total_votes > 0;
+                        return `
+                            <tr style="${isLeader ? 'background: #e8f5e9;' : ''}">
+                                <td style="font-weight: 600;">${index + 1}</td>
+                                <td style="color: ${isLeader ? '#4caf50' : '#333'}; font-weight: ${isLeader ? '600' : 'normal'};">
+                                    ${c.name} ${isLeader ? '👑' : ''}
+                                </td>
+                                <td>${c.party}</td>
+                                <td style="font-weight: 600;">${c.total_votes}</td>
+                                <td>${percentage}%</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                // Process dates
+                const dates = datesRes.data?.dates;
+                const dateRange = document.getElementById('dateRange');
+                const statusIndicator = document.getElementById('statusIndicator');
+                const votingStatus = document.getElementById('votingStatus');
+
+                if (dates) {
+                    const now = new Date();
+                    const start = new Date(dates.start_date);
+                    const end = new Date(dates.end_date);
+
+                    dateRange.textContent = `${start.toLocaleString()} - ${end.toLocaleString()}`;
                     
-        //             if (now < start) {
-        //                 elements.statusIndicator.className = 'status-indicator status-inactive';
-        //                 elements.votingStatus.textContent = 'Voting has not started';
-        //             } else if (now > end) {
-        //                 elements.statusIndicator.className = 'status-indicator status-inactive';
-        //                 elements.votingStatus.textContent = 'Voting has ended';
-        //             } else {
-        //                 elements.statusIndicator.className = 'status-indicator status-active';
-        //                 elements.votingStatus.textContent = 'Voting is active';
-        //             }
-        //         }
-        //     } catch (error) {
-        //         console.error('Error loading data:', error);
-        //         alert('Failed to load election data');
-        //     }
-        // };
+                    if (now < start) {
+                        statusIndicator.className = 'status-indicator status-inactive';
+                        votingStatus.textContent = '⏳ Voting has not started';
+                        votingStatus.style.color = '#ff9800';
+                    } else if (now > end) {
+                        statusIndicator.className = 'status-indicator status-inactive';
+                        votingStatus.textContent = '🔒 Voting has ended';
+                        votingStatus.style.color = '#f44336';
+                    } else {
+                        statusIndicator.className = 'status-indicator status-active';
+                        votingStatus.textContent = '✅ Voting is ACTIVE';
+                        votingStatus.style.color = '#4caf50';
+                    }
+                } else {
+                    dateRange.textContent = 'No dates set';
+                    statusIndicator.className = 'status-indicator status-inactive';
+                    votingStatus.textContent = '⚠️ Voting period not defined';
+                    votingStatus.style.color = '#ff9800';
+                }
 
-        // Modify the loadData function
-const loadData = async () => {
-  try {
-    const [candidatesRes, datesRes] = await Promise.all([
-      axios.get('/get-candidates'),
-      axios.get('/get-voting-dates')
-    ]);
+                // Load additional data
+                await loadStatistics();
+                await loadCandidatesList();
 
-    // Process candidates
-    if (!candidatesRes.data?.candidates) {
-      throw new Error('Invalid candidates response');
-    }
-    
-    const candidates = candidatesRes.data.candidates;
-    const totalVotes = candidates.reduce((sum, c) => sum + (c.total_votes || 0), 0);
-    elements.totalVotes.textContent = totalVotes;
-
-    // Find leader (handle empty candidates)
-    const leader = candidates.length > 0 
-      ? [...candidates].sort((a, b) => b.total_votes - a.total_votes)[0]
-      : null;
-
-    elements.currentLeader.textContent = leader 
-      ? `${leader.name} (${leader.party}) - ${leader.total_votes} votes`
-      : 'No candidates yet';
-
-    // Populate results
-    elements.resultsBody.innerHTML = candidates.map(c => `
-      <tr>
-        <td style="color: ${leader && c.id === leader.id ? '#2ecc71' : '#ecf0f1'}">
-          ${c.name}
-        </td>
-        <td>${c.party}</td>
-        <td>${c.total_votes}</td>
-      </tr>
-    `).join('');
-
-    // Process dates (handle empty dates)
-    const dates = datesRes.data?.dates;
-    if (dates) {
-      const now = new Date();
-      const start = new Date(dates.start_date);
-      const end = new Date(dates.end_date);
-
-      elements.dateRange.textContent = `${start.toDateString()} - ${end.toDateString()}`;
-      
-      if (now < start) {
-        elements.statusIndicator.className = 'status-indicator status-inactive';
-        elements.votingStatus.textContent = 'Voting has not started';
-      } else if (now > end) {
-        elements.statusIndicator.className = 'status-indicator status-inactive';
-        elements.votingStatus.textContent = 'Voting has ended';
-      } else {
-        elements.statusIndicator.className = 'status-indicator status-active';
-        elements.votingStatus.textContent = 'Voting is active';
-      }
-    } else {
-      elements.dateRange.textContent = 'No dates set';
-      elements.statusIndicator.className = 'status-indicator status-inactive';
-      elements.votingStatus.textContent = 'Voting period not defined';
-    }
-
-  } catch (error) {
-    console.error('Error loading data:', error);
-    alert(`Failed to load election data: ${error.message}`);
-  }
-};
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showAlert(`Failed to load data: ${error.message}`, 'danger');
+            }
+        }
 
         // Event Handlers
         document.getElementById('addCandidate').addEventListener('click', async () => {
-            const name = document.getElementById('name').value;
-            const party = document.getElementById('party').value;
+            const name = document.getElementById('name').value.trim();
+            const party = document.getElementById('party').value.trim();
 
-            if (!name || !party) return alert('Please fill all fields');
+            if (!name || !party) {
+                showAlert('Please fill all fields', 'warning');
+                return;
+            }
 
             try {
                 await axios.post('/add-candidate', { name, party });
-                alert('Candidate added successfully');
+                showAlert(`${name} added successfully!`, 'success');
                 document.getElementById('name').value = '';
                 document.getElementById('party').value = '';
                 await loadData();
             } catch (error) {
-                alert(`Error: ${error.response?.data?.message || error.message}`);
+                showAlert(`Error: ${error.response?.data?.message || error.message}`, 'danger');
             }
         });
 
@@ -322,16 +659,24 @@ const loadData = async () => {
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
 
-            if (!startDate || !endDate) return alert('Please select both dates');
+            if (!startDate || !endDate) {
+                showAlert('Please select both start and end dates', 'warning');
+                return;
+            }
+
+            if (new Date(startDate) >= new Date(endDate)) {
+                showAlert('End date must be after start date', 'warning');
+                return;
+            }
 
             try {
                 await axios.post('/define-dates', { startDate, endDate });
-                alert('Voting period set successfully');
+                showAlert('Voting period set successfully!', 'success');
                 document.getElementById('startDate').value = '';
                 document.getElementById('endDate').value = '';
                 await loadData();
             } catch (error) {
-                alert(`Error: ${error.response?.data?.message || error.message}`);
+                showAlert(`Error: ${error.response?.data?.message || error.message}`, 'danger');
             }
         });
 
@@ -340,6 +685,9 @@ const loadData = async () => {
             try {
                 await axios.get('/validate-token');
                 await loadData();
+                
+                // Auto-refresh every 30 seconds
+                setInterval(loadData, 30000);
             } catch (error) {
                 localStorage.removeItem('jwtToken');
                 window.location.href = '/';
